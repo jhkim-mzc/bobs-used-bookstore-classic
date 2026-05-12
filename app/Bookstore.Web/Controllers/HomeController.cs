@@ -1,9 +1,9 @@
-﻿using System.Diagnostics;
-using Bookstore.Web.ViewModel;
+using System.Diagnostics;
 using Bookstore.Domain.Books;
-using System.Threading.Tasks;
+using Bookstore.Web.ViewModel;
 using Bookstore.Web.ViewModel.Home;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Bookstore.Web.Controllers
 {
@@ -17,31 +17,18 @@ namespace Bookstore.Web.Controllers
             this.bookService = bookService;
         }
 
-        public async Task<ActionResult> Index()
+        public async Task<IActionResult> Index()
         {
             var books = await bookService.ListBestSellingBooksAsync(4);
-
             return View(new HomeIndexViewModel(books));
         }
 
-        public ActionResult Privacy()
-        {
-            return View();
-        }
+        public IActionResult Privacy() => View();
 
-        public ActionResult Search()
-        {
-            return RedirectToAction("Index", "Search");
-        }
+        public IActionResult Search() => RedirectToAction("Index", "Search");
 
-        public ActionResult Cart()
-        {
-            return RedirectToAction("Index", "ShoppingCart");
-        }
+        public IActionResult Cart() => RedirectToAction("Index", "ShoppingCart");
 
-        public ActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id });
-        }
+        public IActionResult Error() => View(new ErrorViewModel { RequestId = Activity.Current?.Id });
     }
 }

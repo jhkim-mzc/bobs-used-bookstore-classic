@@ -1,63 +1,44 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Configuration;
+using Microsoft.Extensions.Configuration;
 
 namespace BobsBookstoreClassic.Data
 {
+    /// <summary>
+    /// Static configuration accessor populated from IConfiguration at startup.
+    /// Preserves the existing static API used throughout the application.
+    /// </summary>
     public sealed class BookstoreConfiguration
     {
-        private static readonly Lazy<BookstoreConfiguration> Lazy = new Lazy<BookstoreConfiguration>(() => new BookstoreConfiguration());
+        private static IConfiguration? _configuration;
 
-        private static BookstoreConfiguration Instance => Lazy.Value;
-
-        private readonly Dictionary<string, string> _appSettings = new Dictionary<string, string>();
-        private readonly Dictionary<string, string> _connectionStrings = new Dictionary<string, string>();
-
-        private BookstoreConfiguration()
+        public static void Initialize(IConfiguration configuration)
         {
-            foreach (string key in ConfigurationManager.AppSettings)
-            {
-                _appSettings[key] = ConfigurationManager.AppSettings[key];
-
-                if (Environment.GetEnvironmentVariable(key) != null)
-                {
-                    _appSettings[key] = Environment.GetEnvironmentVariable(key);
-                }
-            }
-
-            foreach (ConnectionStringSettings connectionStringSettings in ConfigurationManager.ConnectionStrings)
-            {
-                _connectionStrings[connectionStringSettings.Name] = connectionStringSettings.ConnectionString;
-
-            }
-        }
-
-        public static void AddSetting(string key, string value)
-        {
-            Instance._appSettings[key] = value;
+            _configuration = configuration;
         }
 
         public static string GetSetting(string key)
         {
-            return Instance._appSettings[key];
+            if (_configuration == null) throw new InvalidOperationException("BookstoreConfiguration has not been initialized.");
+            // Support both flat keys (e.g. "Services/Authentication") and hierarchical (colon-separated)
+            var value = _configuration[key] ?? _configuration[key.Replace("/", ":")] ?? string.Empty;
+            return value;
         }
 
         public static T GetSetting<T>(string key)
         {
-            var value = Instance._appSettings[key];
-
+            var value = GetSetting(key);
             return (T)Convert.ChangeType(value, typeof(T));
-        }
-
-        public static void AddConnectionString(string key, string value)
-        {
-            Instance._connectionStrings[key] = value;
         }
 
         public static string GetConnectionString(string key)
         {
-            return Instance._connectionStrings[key];
+            if (_configuration == null) throw new InvalidOperationException("BookstoreConfiguration has not been initialized.");
+            return _configuration.GetConnectionString(key) ?? string.Empty;
         }
 
+        public static void AddSetting(string key, string value)
+        {
+            // No-op: runtime overrides are handled via environment variables / IConfiguration providers.
+            // This method is kept for API compatibility; callers should use IConfiguration directly.
+        }
     }
 }
